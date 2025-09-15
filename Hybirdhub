@@ -1,0 +1,185 @@
+--// OrionLib Loader
+local OrionLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/shlexware/Orion/main/source"))()
+local Window = OrionLib:MakeWindow({
+    Name = "Universal Edgewalker Panel",
+    HidePremium = false,
+    SaveConfig = true,
+    ConfigFolder = "AzureEdge"
+})
+
+--// State Storage
+local AzureConfig = {
+    Farming = false,
+    Fishing = false,
+    Quests = false,
+    Dojo = false,
+    SeaEvents = false,
+    RaceV4 = false,
+    RaidFruits = false,
+    Fruits = false,
+    Stats = false,
+}
+local AzureEnabled = false
+local ActiveThreads = {}
+
+--// Anti-Detection Helpers
+local function SafeWait()
+    task.wait(math.random(8,20)/100) -- 0.08s–0.20s random waits
+end
+
+local function SpoofAction(actionName)
+    -- Here you'd spoof inputs instead of raw calls
+    print("[Spoofed Input] "..actionName)
+    SafeWait()
+end
+
+local function StartModule(name)
+    if ActiveThreads[name] then return end
+    ActiveThreads[name] = task.spawn(function()
+        while AzureEnabled and AzureConfig[name] do
+            if name == "Farming" then
+                SpoofAction("QuestAccept")
+                SpoofAction("AttackMob")
+            elseif name == "Fishing" then
+                SpoofAction("CastLine")
+                SpoofAction("ReelFish")
+            elseif name == "Quests" then
+                SpoofAction("QuestAccept")
+                SpoofAction("QuestTurnIn")
+            elseif name == "Dojo" then
+                SpoofAction("DojoChallenge")
+            elseif name == "SeaEvents" then
+                SpoofAction("DetectSeaEvent")
+                SpoofAction("FightBeast")
+            elseif name == "RaceV4" then
+                SpoofAction("TrialProgress")
+            elseif name == "RaidFruits" then
+                SpoofAction("JoinRaid")
+                SpoofAction("CompleteRaid")
+            elseif name == "Fruits" then
+                SpoofAction("ScanFruit")
+                SpoofAction("GrabFruit")
+                SpoofAction("StoreFruit")
+            elseif name == "Stats" then
+                SpoofAction("AllocateStatPoint")
+            end
+            SafeWait()
+        end
+    end)
+end
+
+local function StopModule(name)
+    if ActiveThreads[name] then
+        task.cancel(ActiveThreads[name])
+        ActiveThreads[name] = nil
+    end
+end
+
+local function AzureSwitch(state)
+    AzureEnabled = state
+    if state then
+        for module, enabled in pairs(AzureConfig) do
+            if enabled then StartModule(module) end
+        end
+    else
+        for module,_ in pairs(AzureConfig) do
+            StopModule(module)
+        end
+    end
+end
+
+--// Azure One-Click Section
+local AzureTab = Window:MakeTab({
+    Name = "AZURE MODE",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+AzureTab:AddToggle({
+    Name = "Enable Azure Mode",
+    Default = false,
+    Callback = function(Value)
+        AzureSwitch(Value)
+    end
+})
+
+for module,_ in pairs(AzureConfig) do
+    AzureTab:AddToggle({
+        Name = "Include: "..module,
+        Default = false,
+        Callback = function(Value)
+            AzureConfig[module] = Value
+        end
+    })
+end
+
+--// Farming Category
+local FarmTab = Window:MakeTab({
+    Name = "Farming",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+FarmTab:AddToggle({
+    Name = "Auto Farm Levels",
+    Default = false,
+    Callback = function(Value)
+        AzureConfig.Farming = Value
+        if AzureEnabled and Value then StartModule("Farming") else StopModule("Farming") end
+    end
+})
+
+--// Fruits Category
+local FruitTab = Window:MakeTab({
+    Name = "Fruit Handler",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+FruitTab:AddToggle({
+    Name = "Auto Grab Fruits",
+    Default = false,
+    Callback = function(Value)
+        AzureConfig.Fruits = Value
+        if AzureEnabled and Value then StartModule("Fruits") else StopModule("Fruits") end
+    end
+})
+FruitTab:AddToggle({
+    Name = "Auto Store Fruits",
+    Default = false,
+    Callback = function(Value)
+        -- Merged under Fruits module
+    end
+})
+FruitTab:AddDropdown({
+    Name = "Storage Mode",
+    Default = "Auto Store",
+    Options = {"Keep in Backpack", "Auto Store", "Drop Duplicate"},
+    Callback = function(Value)
+        print("Storage mode: "..Value)
+    end
+})
+
+--// Stats Category
+local StatTab = Window:MakeTab({
+    Name = "Stat Manager",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+StatTab:AddDropdown({
+    Name = "Stat Selection",
+    Default = "Melee",
+    Options = {"Melee", "Defense", "Sword", "Gun", "Fruit"},
+    Callback = function(Value)
+        print("Stat focus: "..Value)
+    end
+})
+StatTab:AddTextbox({
+    Name = "Points per Level",
+    Default = "10",
+    TextDisappear = false,
+    Callback = function(Value)
+        print("Points per level: "..Value)
+    end
+})
+
+--// Init
+OrionLib:Init()
